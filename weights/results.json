@@ -1,0 +1,100 @@
+{
+ "minutes": 35,
+ "games": 1603584,
+ "bars": [
+  19,
+  100,
+  100,
+  89
+ ],
+ "matches": [
+  {
+   "a": "old",
+   "b": "random",
+   "won": 145,
+   "drawn": 7,
+   "lost": 648,
+   "percent": 18.6
+  },
+  {
+   "a": "net@100",
+   "b": "random",
+   "won": 96,
+   "drawn": 0,
+   "lost": 0,
+   "percent": 100.0
+  },
+  {
+   "a": "net@100",
+   "b": "old",
+   "won": 96,
+   "drawn": 0,
+   "lost": 0,
+   "percent": 100.0
+  },
+  {
+   "a": "net@100",
+   "b": "simple@100",
+   "won": 284,
+   "drawn": 4,
+   "lost": 32,
+   "percent": 89.4
+  },
+  {
+   "a": "net:1",
+   "b": "simple:1",
+   "won": 656,
+   "drawn": 22,
+   "lost": 122,
+   "percent": 83.4
+  },
+  {
+   "a": "net:4",
+   "b": "simple:4",
+   "won": 303,
+   "drawn": 1,
+   "lost": 16,
+   "percent": 94.8
+  },
+  {
+   "a": "level:1",
+   "b": "random",
+   "won": 373,
+   "drawn": 11,
+   "lost": 16,
+   "percent": 94.6
+  },
+  {
+   "a": "level:2",
+   "b": "level:1",
+   "won": 392,
+   "drawn": 2,
+   "lost": 6,
+   "percent": 98.2
+  },
+  {
+   "a": "level:3",
+   "b": "level:2",
+   "won": 386,
+   "drawn": 0,
+   "lost": 14,
+   "percent": 96.5
+  },
+  {
+   "a": "level:4",
+   "b": "level:3",
+   "won": 125,
+   "drawn": 1,
+   "lost": 34,
+   "percent": 78.4
+  },
+  {
+   "a": "level:5",
+   "b": "level:4",
+   "won": 39,
+   "drawn": 1,
+   "lost": 8,
+   "percent": 82.3
+  }
+ ]
+}

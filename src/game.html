@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Togyzkumalak</title>
+<meta name="claude:search" content="Togyzkumalak, the Kazakh mancala board game, playable in the browser against a neural network or with a friend on one device. Click a hole to sow the stones around a walnut board, capture even piles and win a tuzdyk. Has five difficulty levels, hints, undo, rules, and English, Russian and Kazakh text. Also called toguz korgool or nine pebbles.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#3dbcc6,#0b4148);--ink:light-dark(#04262b,#e6f7f6);--soft:light-dark(#0a4a52,#a9d9da);--field:light-dark(#d8f2f1,#072c31);--fink:light-dark(#04262b,#e6f7f6);--btn:light-dark(#04363d,#e6f7f6);--bink:light-dark(#fff,#04262b);--red:light-dark(#a3142f,#ff8a98);--horn:light-dark(#2fabb5,#0e4b53)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:auto;padding:0 max(16px,2.5vw)}
+header{display:flex;flex-wrap:wrap;align-items:end;gap:8px 20px;padding-block:18px 12px}
+h1{font-weight:800;font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;flex:1 1 auto}
+h2{font-weight:800;font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:0 0 16px}
+button,select{font:500 16px/1.2 Rubik,"Segoe UI",Roboto,system-ui,sans-serif;min-height:44px;border-radius:10px;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.act,.langs button{border:2px solid var(--btn);background:none;color:var(--ink);padding:0 16px}
+.act.main,.langs button[aria-pressed=true]{background:var(--btn);color:var(--bink)}
+.act:disabled{opacity:.45;cursor:default}
+.langs{display:flex}.langs button{border-radius:0;margin-left:-2px;padding:0 12px}.langs button:first-child{border-radius:10px 0 0 10px}.langs button:last-child{border-radius:0 10px 10px 0}
+#board{position:relative;touch-action:manipulation}
+#board canvas{display:block;width:100%;filter:drop-shadow(0 14px 14px rgb(0 30 34/.35))}
+#board button{position:absolute;background:none;border:0;padding:0;min-height:0;border-radius:99px;cursor:default;-webkit-tap-highlight-color:transparent}
+#board button.can{cursor:pointer}
+#end{position:absolute;inset:0;display:grid;place-items:center;background:rgb(20 8 2/.6);border-radius:22px;color:#fff;text-align:center}
+#end[hidden]{display:none}#end b{display:block;font-size:clamp(28px,5vw,48px);font-weight:800;line-height:1.1}#end span{display:block;font-size:22px;margin:6px 0 16px}
+#board #again{position:static;background:#fff6e2;color:#2b1409;border-radius:10px;min-height:48px;padding:0 24px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+#status{font-weight:700;font-size:20px;line-height:1.25;flex:1 1 260px;min-height:50px;display:flex;align-items:center}
+.bar{margin-top:10px}.bar div{height:12px;border-radius:99px;background:light-dark(#04363d,#04191c);overflow:hidden}.bar i{display:block;height:100%;width:50%;background:#fff6e2;transition:width .5s}
+.bar p{display:flex;justify-content:space-between;margin:0 0 5px;font-size:14px;color:var(--soft)}
+.set label{display:grid;gap:4px;font-size:14px;color:var(--soft);flex:1 1 170px}
+select{border:2px solid var(--btn);background:var(--field);color:var(--fink);padding:0 10px;width:100%}
+#log{display:flex;gap:6px 16px;flex-wrap:wrap;max-height:78px;overflow-y:auto;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}#log{max-width:none}#log li{margin:0;padding:0}
+.field{background:var(--field);color:var(--fink);margin-top:34px;padding-block:clamp(28px,4vw,52px)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:36px 56px}
+ol{margin:0;padding-left:1.3em;max-width:66ch}ol li{margin-bottom:10px;padding-left:4px}ol li::marker{font-weight:800;color:var(--red)}
+dl{margin:0}dt{margin-top:16px}dd{margin:5px 0 0;display:flex;align-items:center;gap:12px;font-weight:800;font-size:24px;line-height:1}
+dd span{height:26px;border-radius:5px;background:var(--btn);min-width:4px}dd.old span{background:var(--red)}
+.note{font-size:15px;max-width:66ch;margin:18px 0 0}
+@media(max-width:560px){.act{flex:1 1 40%;padding:0 8px}h1{flex-basis:100%}.wrap{padding-inline:10px}header,.row,.bar,#log{padding-inline:6px}.field .wrap{padding-inline:16px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style></head><body>
+<div class="wrap">
+<header><h1 data-t="title">Togyzkumalak</h1>
+<div class="langs" role="group" aria-label="Language"><button id="l-en">EN</button><button id="l-ru">РУ</button><button id="l-kk">ҚАЗ</button></div></header>
+<main>
+<div id="board"><canvas></canvas><div id="end" hidden><div><b></b><span></span><button id="again" data-t="new">New game</button></div></div></div>
+<div class="row"><div id="status" role="status" aria-live="polite"></div>
+<button class="act main" id="new" data-t="new">New game</button><button class="act" id="undo" data-t="undo">Undo</button><button class="act" id="hint" data-t="hint">Hint</button><button class="act" id="sound" aria-pressed="true" data-t="sound">Sound</button></div>
+<div class="bar"><p><span id="c0"></span><span id="c1"></span></p><div><i id="fill"></i></div></div>
+<div class="row set">
+<label><span data-t="opp">Opponent</span><select id="level"></select></label>
+<label><span data-t="first">First move</span><select id="first"></select></label>
+<label><span data-t="speed">Speed</span><select id="speed"></select></label></div>
+<ol id="log" aria-label="Moves"></ol>
+</main></div>
+<div class="field"><div class="wrap two">
+<section><h2 data-t="rulesT">How to play</h2><ol id="rules"></ol></section>
+<section><h2 data-t="nowT">From 2025 to now</h2><dl id="now"></dl><p class="note" data-t="nowN"></p></section>
+</div></div>
+<script id="core">/*ENGINE*/
+/*AI*/</script>
+<script>const NET=/*NET*/null,OLD=/*OLD*/null,RES=/*RES*/null;</script>
+<script>{
+const T={
+en:{title:'Togyzkumalak',new:'New game',undo:'Undo',hint:'Hint',sound:'Sound',opp:'Opponent',first:'First move',speed:'Speed',
+ levels:{1:'Beginner',2:'Easy',3:'Medium',4:'Hard',5:'Master',old:'The 2025 AI',two:'Two players, one device'},firsts:{0:'Me',1:'Opponent'},speeds:{1:'Slow',2:'Normal',3:'Instant'},
+ me:'You',ai:'Computer',p1:'Player 1',p2:'Player 2',your:'Your turn. Choose a hole.',turn:n=>n+' to move',think:'The computer is thinking…',
+ took:(w,n)=>`${w}: +${n}.`,tz:w=>`${w}: tuzdyk!`,hintM:(h,n)=>`Try hole ${h}`+(n?`, it captures ${n}.`:'.'),win:'You won!',lose:'The computer won',draw:'A draw',wins:n=>n+' won',
+ chance:(w,p)=>`${w}: ${p}% to win`,hole:(w,i,n)=>`${w}, hole ${i}: ${n} stones`,rulesT:'How to play',nowT:'From 2025 to now',
+ rules:['Choose one of your nine holes. One stone stays, the rest drop one by one into the next holes, counter-clockwise. A lone stone just moves to the next hole.','If your last stone lands on the opponent’s side and makes the pile <b>even</b>, you capture the whole pile.','If it makes exactly <b>three</b>, that hole becomes your <b>tuzdyk</b>: every stone that falls into it is yours. You get one per game, never in hole 9, and never in the same hole number as your opponent’s.','The first to collect <b>82</b> of the 162 stones wins. 81 each is a draw.','If a player has no stones to move, the game ends and the stones left on the board go to the player on whose side they are.'],
+ bars:['The 2025 AI against random moves','The new AI against random moves','The new AI against the 2025 AI','The new AI against a simple hand-written program, same thinking time'],nowN:r=>`Share of points won in test games. The new AI taught itself in ${r.minutes} minutes by playing ${r.games} games against itself.`},
+ru:{title:'Тогызкумалак',new:'Новая игра',undo:'Отменить',hint:'Подсказка',sound:'Звук',opp:'Соперник',first:'Первый ход',speed:'Скорость',
+ levels:{1:'Новичок',2:'Лёгкий',3:'Средний',4:'Сложный',5:'Мастер',old:'ИИ 2025 года',two:'Вдвоём на одном устройстве'},firsts:{0:'Мой',1:'Соперника'},speeds:{1:'Медленно',2:'Обычно',3:'Мгновенно'},
+ me:'Вы',ai:'Компьютер',p1:'Игрок 1',p2:'Игрок 2',your:'Ваш ход. Выберите лунку.',turn:n=>'Ходит '+n.toLowerCase(),think:'Компьютер думает…',
+ took:(w,n)=>`${w}: +${n}.`,tz:w=>`${w}: туздык!`,hintM:(h,n)=>`Попробуйте лунку ${h}`+(n?`, она принесёт ${n}.`:'.'),win:'Вы победили!',lose:'Победил компьютер',draw:'Ничья',wins:n=>'Победил '+n.toLowerCase(),
+ chance:(w,p)=>`${w}: шанс ${p}%`,hole:(w,i,n)=>`${w}, лунка ${i}: камней ${n}`,rulesT:'Как играть',nowT:'От 2025 года до сегодня',
+ rules:['Выберите одну из своих девяти лунок. Один камень остаётся, остальные раскладываются по одному в следующие лунки против часовой стрелки. Одиночный камень просто переходит в соседнюю лунку.','Если последний камень попал на сторону соперника и в лунке стало <b>чётное</b> число, вы забираете всё.','Если камней стало ровно <b>три</b>, лунка становится вашим <b>туздыком</b>: все камни, которые туда попадают, ваши. Туздык бывает один за игру, не в девятой лунке и не в лунке с тем же номером, что у соперника.','Побеждает тот, кто первым соберёт <b>82</b> камня из 162. 81 на 81 — ничья.','Если игроку нечем ходить, игра заканчивается, а оставшиеся камни достаются тому, на чьей стороне они лежат.'],
+ bars:['ИИ 2025 года против случайных ходов','Новый ИИ против случайных ходов','Новый ИИ против ИИ 2025 года','Новый ИИ против простой программы, время на ход одинаковое'],nowN:r=>`Доля очков в тестовых партиях. Новый ИИ научился сам за ${r.minutes} мин, сыграв с собой ${r.games} партий.`},
+kk:{title:'Тоғызқұмалақ',new:'Жаңа ойын',undo:'Қайтару',hint:'Кеңес',sound:'Дыбыс',opp:'Қарсылас',first:'Бірінші жүріс',speed:'Жылдамдық',
+ levels:{1:'Бастаушы',2:'Жеңіл',3:'Орташа',4:'Қиын',5:'Шебер',old:'2025 жылғы ЖИ',two:'Екі ойыншы, бір құрылғы'},firsts:{0:'Менікі',1:'Қарсыластікі'},speeds:{1:'Баяу',2:'Қалыпты',3:'Лезде'},
+ me:'Сіз',ai:'Компьютер',p1:'1-ойыншы',p2:'2-ойыншы',your:'Сіздің жүрісіңіз. Отауды таңдаңыз.',turn:n=>n+' жүреді',think:'Компьютер ойланып жатыр…',
+ took:(w,n)=>`${w}: +${n}.`,tz:w=>`${w}: тұздық!`,hintM:(h,n)=>`${h}-отауды көріңіз`+(n?`, ${n} құмалақ аласыз.`:'.'),win:'Сіз жеңдіңіз!',lose:'Компьютер жеңді',draw:'Тең ойын',wins:n=>n+' жеңді',
+ chance:(w,p)=>`${w}: жеңу мүмкіндігі ${p}%`,hole:(w,i,n)=>`${w}, ${i}-отау: ${n} құмалақ`,rulesT:'Ойын ережесі',nowT:'2025 жылдан бүгінге дейін',
+ rules:['Тоғыз отауыңыздың бірін таңдаңыз. Бір құмалақ орнында қалады, қалғандары сағат тіліне қарсы келесі отауларға бір-бірден таратылады. Жалғыз құмалақ келесі отауға көшеді.','Соңғы құмалақ қарсыластың отауына түсіп, ондағы сан <b>жұп</b> болса, бәрін аласыз.','Дәл <b>үш</b> болса, ол отау сіздің <b>тұздығыңыз</b> болады: оған түскен әр құмалақ сіздікі. Тұздық бір ойында біреу ғана, тоғызыншы отаудан және қарсылас тұздығымен нөмірлес отаудан алынбайды.','162 құмалақтың <b>82</b>-сін бірінші жинаған жеңеді. 81-ден болса, тең ойын.','Ойыншының жүретін құмалағы қалмаса, ойын бітеді, ал тақтада қалған құмалақтар өз жағындағы ойыншыға беріледі.'],
+ bars:['2025 жылғы ЖИ кездейсоқ жүрістерге қарсы','Жаңа ЖИ кездейсоқ жүрістерге қарсы','Жаңа ЖИ 2025 жылғы ЖИ-ге қарсы','Жаңа ЖИ қарапайым бағдарламаға қарсы, ойлану уақыты бірдей'],nowN:r=>`Сынақ ойындарындағы ұпай үлесі. Жаңа ЖИ өзімен-өзі ${r.games} ойын ойнап, ${r.minutes} минутта үйренді.`}};
+const $=q=>document.querySelector(q),box=$('#board'),cv=$('canvas'),cx=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const nl=(navigator.language||'').slice(0,2);
+let cfg={lang:T[nl]?nl:'en',level:'3',first:'0',speed:'2',sound:true},moves=[],s=newGame(),show=s.slice(),busy=false,skip=false,job=0,mark=null,hint=-1,hover=-1,fly=null,msg='',G={},bg,ac;
+const t=()=>T[cfg.lang],two=()=>cfg.level==='two',human=()=>two()?s[22]:+cfg.first,me=()=>two()?0:+cfg.first;   // me() sits at the bottom
+const name=p=>two()?[t().p1,t().p2][p]:p===me()?t().me:t().ai;
+const save=()=>{try{localStorage.setItem('togyz',JSON.stringify({cfg,moves}))}catch{}};
+
+// --- drawing ---
+function layout(){
+ const W=box.clientWidth,m=W<600,pad=W*(m?.028:.06),cell=(W-2*pad)/9,w=cell*(m?.84:.74),h=w*(m?3.1:2.02),kz=w*(m?1.35:.82),lab=m?24:30,gap=m?12:W*.016,top=m?14:W*.022;
+ const y1=top+lab,y2=y1+h+gap,y3=y2+kz+gap*.7,y4=y3+kz+gap,H=y4+h+lab+top;
+ G={W,H,w,h,kz,pad,cell,m,lab,r:Math.min(w*.215,h/(m?11:13.2)),pit:i=>{const p=(i-me()*9+18)%18,x=p<9?p:17-p;return{x:pad+cell*(x+.5),y:p<9?y4:y1}},kaz:p=>p===me()?y3:y2};
+ const d=Math.min(devicePixelRatio||1,3);cv.width=W*d;cv.height=H*d;cv.style.height=H+'px';
+ bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const c=bg.getContext('2d');c.scale(d,d);cx.setTransform(d,0,0,d,0,0);wood(c);
+ holes.forEach((b,i)=>{const q=G.pit(i);b.style.cssText=`left:${q.x-w/2}px;top:${q.y}px;width:${w}px;height:${h}px`});draw()}
+const slot=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)};
+function carve(c,x,y,w,h,r){const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#1d0c05');g.addColorStop(.35,'#3a1c0e');g.addColorStop(1,'#54301b');
+ slot(c,x-1.5,y-1,w+3,h+4,r+2);c.fillStyle='#c58a58';c.fill();slot(c,x-1.5,y-2.5,w+3,h+3,r+2);c.fillStyle='#4b2512';c.fill();slot(c,x,y,w,h,r);c.fillStyle=g;c.fill()}
+function horn(c,x,y,k,col){c.strokeStyle=col;c.lineWidth=k*.2;c.lineCap='round';for(const f of[1,-1])for(const v of[1,-1]){c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+f*k*.1,y-v*k*.7,x+f*k*.95,y-v*k*1.1,x+f*k*.95,y-v*k*.5);c.bezierCurveTo(x+f*k*.95,y-v*k*.1,x+f*k*.42,y-v*k*.18,x+f*k*.5,y-v*k*.52);c.stroke()}}
+function wood(c){const{W,H,w,h,pad,kz,m}=G,R=m?16:24,g=c.createLinearGradient(0,0,W*.3,H);g.addColorStop(0,'#a4683c');g.addColorStop(.5,'#8a5230');g.addColorStop(1,'#6f3e22');
+ slot(c,0,0,W,H,R);c.fillStyle=g;c.fill();c.save();c.clip();
+ for(let i=0;i<46;i++){const y=H*i/44,a=6+9*Math.abs(Math.sin(i*2.4));c.beginPath();c.moveTo(0,y);for(let x=0;x<=W;x+=W/14)c.lineTo(x,y+Math.sin(x/W*5+i*.7)*a*.5);c.strokeStyle=i%3?'rgb(50 22 8/.13)':'rgb(255 205 150/.10)';c.lineWidth=1+i%4*.6;c.stroke()}
+ c.restore();slot(c,1.5,1.5,W-3,H-3,R-1);c.strokeStyle='rgb(255 214 165/.45)';c.lineWidth=2;c.stroke();
+ if(!m)for(const x of[pad*.5,W-pad*.5])for(let i=0;i<5;i++)horn(c,x,H*(.14+.18*i),pad*.3,'#e2b27e');
+ for(let i=0;i<18;i++){const q=G.pit(i);carve(c,q.x-w/2,q.y,w,h,w/2)}
+ for(const p of[0,1])carve(c,pad+G.cell*.1,G.kaz(p),W-2*pad-G.cell*.2,kz,kz/2)}
+let sprite={};
+function stone(x,y,r){const k=Math.round(r*10);let q=sprite[k];if(!q){const d=3,R=r*d,n=Math.ceil(R*2.6);q=sprite[k]=document.createElement('canvas');q.width=q.height=n;const c=q.getContext('2d'),o=n/2;
+  c.beginPath();c.arc(o+R*.12,o+R*.2,R,0,7);c.fillStyle='rgb(10 3 0/.45)';c.fill();const g=c.createRadialGradient(o-R*.38,o-R*.42,R*.05,o,o,R);g.addColorStop(0,'#fffdf6');g.addColorStop(.45,'#f2e3c6');g.addColorStop(1,'#b0905f');c.beginPath();c.arc(o,o,R,0,7);c.fillStyle=g;c.fill()}
+ const z=q.width/3;cx.drawImage(q,x-z/2,y-z/2,z,z)}
+const spot=(i,n)=>{const{w,h,r}=G,q=G.pit(i),rows=Math.max(3,Math.floor((h-w*.35)/(r*2.06))),l=Math.floor(n/(rows*2)),c=n%2,y=Math.floor(n/2)%rows;return[q.x+(c?1:-1)*r*1.04+(l%3)*r*.42-(l?r*.3:0),q.y+h-w*.17-r-(y*2.06+(l%2)*.95)*r]};
+const kspot=(p,n)=>{const{kz,pad,cell,W,m}=G,rows=m?3:2,r=Math.min(G.r*.92,kz/(rows*2.5)),x0=pad+cell*(m?1.75:1.5),c=Math.floor(n/rows),max=Math.floor((W-pad-cell*.5-x0)/(2.06*r)),l=Math.floor(c/max);return[x0+(c%max)*2.06*r+l*r,G.kaz(p)+kz/2+((n%rows)-(rows-1)/2)*2.1*r,r]};
+function text(v,x,y,size,col,al='center',wt=700){cx.font=`${wt} ${size}px Rubik,"Segoe UI",Roboto,sans-serif`;cx.textAlign=al;cx.textBaseline='middle';cx.fillStyle=col;cx.fillText(v,x,y)}
+function ring(i,col,dash){const q=G.pit(i);slot(cx,q.x-G.w/2-3,q.y-3,G.w+6,G.h+6,G.w/2+3);cx.strokeStyle=col;cx.lineWidth=3.5;cx.setLineDash(dash||[]);cx.stroke();cx.setLineDash([])}
+function draw(){const{W,H,w,h,m,kz,pad,cell}=G;cx.clearRect(0,0,W,H);cx.drawImage(bg,0,0,W,H);const aim=hover>=0?peek(hover):null;
+ for(let i=0;i<18;i++){const q=G.pit(i),up=q.y<H/2,tz=show[20]===i?0:show[21]===i?1:-1,yl=up?q.y-G.lab/2:q.y+h+G.lab/2+1;
+  if(tz>=0){slot(cx,q.x-w/2,q.y,w,h,w/2);cx.fillStyle='#b3152f';cx.fill();horn(cx,q.x,q.y+h/2,w*.36,'#ffe2c4')}
+  for(let n=0;n<Math.min(show[i],60);n++)stone(...spot(i,n),G.r);
+  text(tz>=0?'×':show[i],q.x,yl,m?16:21,'#fff3dc')}
+ if(mark){ring(mark[0],'rgb(255 236 205/.55)',[4,6]);ring(mark[1],'#ffecd0')}
+ if(hint>=0)ring(hint,'#5ff0f5');
+ if(aim){ring(s[22]*9+hover,'#fff');ring(aim.last,aim.taken?'#ff6f7f':'#fff',[7,6]);if(aim.taken){const q=G.pit(aim.last);slot(cx,q.x-w*.5,q.y+h/2-15,w,30,15);cx.fillStyle='#b3152f';cx.fill();text('+'+aim.taken,q.x,q.y+h/2+1,m?15:18,'#fff')}}
+ for(const p of[0,1]){const y=G.kaz(p);for(let n=0;n<Math.min(show[18+p],162);n++)stone(...kspot(p,n));const nx=pad+cell*(m?.95:.82);text(show[18+p],nx,y+kz*(m?.5:.4)+1,m?26:Math.min(34,kz*.5),'#fff3dc','center',800);if(!m)text(name(p),nx,y+kz*.77,13,'#e9c79d','center',500)}
+ if(fly)stone(...fly,G.r)}
+const peek=i=>{const c=s.slice();return play(c,i)};
+
+// --- sound ---
+function click(v=1,f=1500){if(!cfg.sound)return;try{ac??=new AudioContext();const n=ac.currentTime,b=ac.createBuffer(1,900,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<900;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/130);const a=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();a.buffer=b;q.type='bandpass';q.frequency.value=f*(.85+Math.random()*.3);q.Q.value=3;g.gain.value=.5*v;a.connect(q).connect(g).connect(ac.destination);a.start(n)}catch{}}
+
+// --- computer (runs in the background so the page stays smooth) ---
+const WORK=`onmessage=e=>{const m=e.data;if(m.net){think=makeSearch(makeNet(m.net));old=makeNet(m.old);return}
+ const s=Int16Array.from(m.s);postMessage({id:m.id,r:m.kind==='move'?chooseMove(m.level,s,think,old,m.ply):think(s,{ms:m.ms})})};let think,old;`;
+// One job at a time; the computer's move goes first and outdated jobs are dropped.
+let queue=[],running=null,send;
+const ask=(m,alive)=>new Promise(ok=>{queue.push({m:{...m,s:[...m.s]},ok,alive});pump()});
+function pump(){if(running)return;queue=queue.filter(x=>x.alive());const i=Math.max(0,queue.findIndex(x=>x.m.kind==='move'));if(queue[i]){running=queue.splice(i,1)[0];send(running.m)}}
+function done(r){const x=running;running=null;if(x.alive())x.ok(r);pump()}
+try{const w=new Worker(URL.createObjectURL(new Blob([$('#core').textContent+WORK],{type:'text/javascript'})));w.postMessage({net:NET,old:OLD});w.onmessage=e=>done(e.data.r);send=m=>w.postMessage(m)}
+catch{const th=makeSearch(makeNet(NET)),o=makeNet(OLD);send=m=>setTimeout(()=>{const p=Int16Array.from(m.s);done(m.kind==='move'?chooseMove(m.level,p,th,o,m.ply):th(p,{ms:m.ms}))},30)}
+
+// --- game flow ---
+const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
+async function glide(a,b,ms){if(calm||skip||ms<30)return;const t0=performance.now();await new Promise(ok=>{const f=n=>{const k=Math.min(1,(n-t0)/ms),e=k*(2-k);fly=[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e-Math.sin(k*3.14)*G.r*1.6];draw();k<1&&!skip?requestAnimationFrame(f):ok()};requestAnimationFrame(f)});fly=null}
+async function go(i){
+ const my=++job,who=s[22],from=who*9+i,path=[],ms=cfg.speed==='3'?0:cfg.speed==='1'?230:95;busy=true;skip=false;hint=hover=-1;
+ show=s.slice();const r=play(s,i,path);moves.push(i);save();
+ show[from]=path.length===1&&show[from]===1?0:1;mark=[from,r.last];let at=spot(from,1);
+ for(const h of path){const tz=h===show[20]?0:h===show[21]?1:-1,to=tz<0?spot(h,show[h]):kspot(tz,show[18+tz]).slice(0,2);await glide(at,to,ms);if(my!==job)return;
+  tz<0?show[h]++:show[18+tz]++;at=to;if(ms&&!skip){click(tz<0?.8:1,tz<0?1500:900);if(calm){draw();await sleep(ms)}}}
+ if(r.taken&&ms&&!skip){draw();await sleep(260);if(my!==job)return;click(1.4,600)}
+ show=s.slice();busy=false;msg=r.tuzdyk?t().tz(name(who)):r.taken?t().took(name(who),r.taken):'';next()}
+function next(){draw();ui();if(s[23])return;analyse();if(s[22]!==human())reply()}
+async function reply(){const my=job;ui();const r=await ask({kind:'move',level:cfg.level,s,ply:moves.length},()=>my===job);if(cfg.speed!=='3')await sleep(250);if(my===job&&!busy&&!s[23])go(r.move)}
+async function analyse(){const my=job,n=moves.length;const r=await ask({kind:'eval',s,ms:220},()=>my===job&&n===moves.length);if(my!==job||n!==moves.length)return;chance((s[22]===me()?r.value:-r.value))}
+function chance(v){const p=Math.round(50+50*Math.max(-1,Math.min(1,v)));$('#fill').style.width=p+'%';$('#c0').textContent=t().chance(name(me()),p);$('#c1').textContent=t().chance(name(1-me()),100-p)}
+function ui(){const can=!busy&&!s[23]&&s[22]===human();
+ holes.forEach((b,i)=>{const ok=can&&Math.floor(i/9)===s[22]&&s[i]>0;b.className=ok?'can':'';b.tabIndex=ok?0:-1;b.setAttribute('aria-disabled',!ok);b.setAttribute('aria-label',t().hole(name(Math.floor(i/9)),i%9+1,s[i]))});
+ $('#status').textContent=s[23]?'':(msg+' '+(can?(two()?t().turn(name(s[22])):t().your):two()||busy?'':t().think)).trim();
+ $('#undo').disabled=!moves.length;$('#hint').disabled=!can;const e=$('#end');e.hidden=!s[23]||busy;
+ if(s[23]){const d=s[18+me()]-s[19-me()];e.querySelector('b').textContent=!d?t().draw:two()?t().wins(name(d>0?0:1)):d>0?t().win:t().lose;e.querySelector('span').textContent=`${s[18+me()]} : ${s[19-me()]}`;chance(Math.sign(d))}
+ const c=newGame();$('#log').innerHTML=moves.map((m,i)=>{const r=play(c,m);return`<li>${i+1}. ${m+1}→${r.last%9+1}${r.tuzdyk?' ×':r.taken?' +'+r.taken:''}</li>`}).join('');$('#log').scrollTop=1e6}
+function load(list){job++;busy=false;fly=null;hint=hover=-1;mark=null;msg='';moves=[];s=newGame();for(const m of list){if(!legalMoves(s).includes(m))break;const f=s[22]*9+m,r=play(s,m);mark=[f,r.last];moves.push(m)}show=s.slice();save();layout();next()}
+function undo(){let n=moves.length-1;if(!two())while(n>=0&&n%2!==me())n--;if(n>=0)load(moves.slice(0,n))}
+function words(){document.documentElement.lang=cfg.lang;document.querySelectorAll('[data-t]').forEach(e=>{const v=t()[e.dataset.t];e.textContent=typeof v==='function'?v({minutes:RES.minutes,games:RES.games.toLocaleString(cfg.lang)}):v});
+ for(const[id,k]of[['level','levels'],['first','firsts'],['speed','speeds']]){const o=t()[k];$('#'+id).innerHTML=(id==='level'?['1','2','3','4','5','old','two']:Object.keys(o)).map(x=>`<option value="${x}">${o[x]}</option>`).join('');$('#'+id).value=cfg[id]}
+ $('#first').disabled=two();$('#rules').innerHTML=t().rules.map(x=>`<li>${x}</li>`).join('');
+ $('#now').innerHTML=RES.bars.map((p,i)=>`<dt>${t().bars[i]}</dt><dd class="${i?'':'old'}"><span style="width:${p*.78}%"></span>${p}%</dd>`).join('');
+ for(const l of['en','ru','kk'])$('#l-'+l).setAttribute('aria-pressed',l===cfg.lang);$('#sound').setAttribute('aria-pressed',cfg.sound);$('#sound').classList.toggle('main',cfg.sound)}
+const holes=Array.from({length:18},(_,i)=>{const b=document.createElement('button');b.id='h'+i;box.insertBefore(b,$('#end'));const ok=()=>b.className==='can';
+ b.onclick=()=>{if(busy){skip=true;return}if(ok())go(i%9)};b.onpointerenter=e=>{if(e.pointerType==='mouse'&&ok())hoverAt(i)};b.onfocus=()=>{if(ok()&&b.matches(':focus-visible'))hoverAt(i)};b.onpointerleave=b.onblur=()=>{if(hover>=0){hover=-1;draw()}};return b});
+function hoverAt(i){hover=i%9;draw()}
+cv.onclick=()=>{if(busy)skip=true};
+$('#new').onclick=$('#again').onclick=()=>load([]);$('#undo').onclick=undo;
+$('#hint').onclick=async()=>{const my=job;$('#hint').disabled=true;const r=await ask({kind:'hint',s,ms:900},()=>my===job);if(my!==job||busy)return;hint=s[22]*9+r.move;const p=peek(r.move);$('#status').textContent=t().hintM(r.move+1,p.taken);$('#hint').disabled=false;draw()};
+$('#sound').onclick=()=>{cfg.sound=!cfg.sound;save();words();click()};
+for(const l of['en','ru','kk'])$('#l-'+l).onclick=()=>{cfg.lang=l;msg='';save();words();draw();ui();if(!s[23])analyse()};
+$('#speed').onchange=e=>{cfg.speed=e.target.value;save()};
+$('#level').onchange=e=>{const was=two();cfg.level=e.target.value;save();words();if(was!==two())load([]);else if(!busy&&!s[23]&&s[22]!==human()){job++;reply()}};
+$('#first').onchange=e=>{cfg.first=e.target.value;save();load([])};
+addEventListener('keydown',e=>{if(e.target.matches('select')||e.ctrlKey||e.metaKey||e.altKey)return;const i=+e.key-1;if(i>=0&&i<9){const b=holes[s[22]*9+i];if(!busy&&b.className==='can')go(i)}});
+let lw=0;const ro=new ResizeObserver(()=>{if(Math.abs(box.clientWidth-lw)>1){lw=box.clientWidth;layout()}});
+function boot(d){let o=d?.cfg?d:null;try{o??=JSON.parse(localStorage.getItem('togyz'))}catch{}if(o?.cfg)cfg={...cfg,...o.cfg};if(!T[cfg.lang])cfg.lang='en';words();lw=box.clientWidth;load(Array.isArray(o?.moves)?o.moves:[]);ro.observe(box);document.fonts?.ready.then(draw)}
+window.claude?.hot?.snapshot?.(()=>({cfg,moves}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}</script></body></html>
